@@ -1,4 +1,18 @@
 window.SiteTemplate = {
+  swedishPaths: {
+    home: "/sv/",
+    services: "/sv/tjanster/",
+    "active-directory-entra-id-security": "/sv/tjanster/active-directory-entra-id/",
+    "identity-architecture-migration": "/sv/tjanster/identitetsarkitektur-migrering/",
+    "access-governance": "/sv/tjanster/behorighetsstyrning/",
+    "ai-agent-identity-readiness": "/sv/tjanster/ai-agenters-atkomst/",
+    about: "/sv/om/",
+    contact: "/sv/kontakt/",
+    schedule: "/sv/boka/",
+    terms: "/sv/juridik/villkor/",
+    privacy: "/sv/juridik/integritetspolicy/"
+  },
+
   components: {
     headers: {
       main: "/_components/headers/main.html",
@@ -18,12 +32,12 @@ window.SiteTemplate = {
       "home-hero": "/_components/sections/home/hero.html",
       "home-intro": "/_components/sections/home/intro.html",
       "home-services": "/_components/sections/home/services.html",
-      "home-benefits": "/_components/sections/home/benefits.html",
+      "home-experience": "/_components/sections/home/experience.html",
+      "identity-risk-review": "/_components/sections/home/identity-risk-review.html",
       "home-bio": "/_components/sections/home/bio.html",
       "home-business-showcase": "/_components/sections/home/business-showcase.html",
       "home-why-us": "/_components/sections/home/why-us.html",
       "trust-strip": "/_components/sections/trust-strip.html",
-      reviews: "/_components/sections/reviews.html",
       schedule: "/_components/sections/schedule.html",
       "schedule-booking": "/_components/sections/schedule-booking.html",
       faq: "/_components/sections/faq.html",
@@ -35,6 +49,7 @@ window.SiteTemplate = {
       "ad-entra-hero": "/_components/sections/services/active-directory-entra-id-security/hero.html",
       "ad-entra-intro": "/_components/sections/services/active-directory-entra-id-security/intro.html",
       "ad-entra-benefits": "/_components/sections/services/active-directory-entra-id-security/benefits.html",
+      "ad-entra-experience": "/_components/sections/services/active-directory-entra-id-security/experience.html",
       "ad-entra-faq": "/_components/sections/services/active-directory-entra-id-security/faq.html",
       "identity-architecture-hero": "/_components/sections/services/identity-architecture-migration/hero.html",
       "identity-architecture-intro": "/_components/sections/services/identity-architecture-migration/intro.html",
@@ -62,15 +77,15 @@ window.SiteTemplate = {
 
   pages: {
     home: {
-      title: "Identity Security in Sweden & Switzerland | Wardmark",
+      title: "Identity Security for Regulated Organisations | Wardmark",
       seo: {
         focusKeyword: "Identity security",
-        metaTitle: "Identity Security in Sweden & Switzerland | Wardmark",
+        metaTitle: "Identity Security for Regulated Organisations | Wardmark",
         metaDescription: "Wardmark provides identity security for regulated organisations in Sweden and Switzerland, from Active Directory and Entra ID to AI agent access.",
         canonicalPath: "/"
       },
       header: "main",
-      sections: ["home-hero", "home-intro", "home-services", "home-why-us", "home-benefits", "home-bio", "reviews", "faq", "final-cta"],
+      sections: ["home-hero", "home-intro", "home-services", "home-experience", "home-why-us", "identity-risk-review", "home-bio", "faq"],
       footer: "main"
     },
 
@@ -83,7 +98,7 @@ window.SiteTemplate = {
         canonicalPath: "/services/"
       },
       header: "main",
-      sections: ["services-hero", "services-offers", "services-delivery", "services-faq", "final-cta"],
+      sections: ["services-hero", "services-offers", "services-delivery", "services-faq"],
       footer: "main"
     },
 
@@ -96,7 +111,7 @@ window.SiteTemplate = {
         canonicalPath: "/services/active-directory-entra-id-security/"
       },
       header: "main",
-      sections: ["ad-entra-hero", "ad-entra-intro", "ad-entra-benefits", "ad-entra-faq", "final-cta"],
+      sections: ["ad-entra-hero", "ad-entra-intro", "ad-entra-benefits", "ad-entra-experience", "ad-entra-faq"],
       footer: "main"
     },
 
@@ -109,7 +124,7 @@ window.SiteTemplate = {
         canonicalPath: "/services/identity-architecture-migration/"
       },
       header: "main",
-      sections: ["identity-architecture-hero", "identity-architecture-intro", "identity-architecture-benefits", "identity-architecture-faq", "final-cta"],
+      sections: ["identity-architecture-hero", "identity-architecture-intro", "identity-architecture-benefits", "identity-architecture-faq"],
       footer: "main"
     },
 
@@ -122,7 +137,7 @@ window.SiteTemplate = {
         canonicalPath: "/services/access-governance/"
       },
       header: "main",
-      sections: ["access-governance-hero", "access-governance-intro", "access-governance-benefits", "access-governance-faq", "final-cta"],
+      sections: ["access-governance-hero", "access-governance-intro", "access-governance-benefits", "access-governance-faq"],
       footer: "main"
     },
 
@@ -135,7 +150,7 @@ window.SiteTemplate = {
         canonicalPath: "/services/ai-agent-identity-readiness/"
       },
       header: "main",
-      sections: ["ai-agent-readiness-hero", "ai-agent-readiness-intro", "ai-agent-readiness-benefits", "ai-agent-readiness-faq", "final-cta"],
+      sections: ["ai-agent-readiness-hero", "ai-agent-readiness-intro", "ai-agent-readiness-benefits", "ai-agent-readiness-faq"],
       footer: "main"
     },
 
@@ -148,16 +163,16 @@ window.SiteTemplate = {
         canonicalPath: "/about/"
       },
       header: "main",
-      sections: ["about-hero", "about-intro", "about-story", "about-bio", "about-faq", "final-cta"],
+      sections: ["about-hero", "about-intro", "about-story", "about-bio", "about-faq"],
       footer: "main"
     },
 
     contact: {
-      title: "Contact Wardmark | Send a Message",
+      title: "Contact Wardmark | Intro Calls & Enquiries",
       seo: {
         focusKeyword: "Contact Wardmark",
-        metaTitle: "Contact Wardmark | Send a Message",
-        metaDescription: "Contact Andreas Eriksson at Wardmark about identity security services in Sweden and Switzerland. Send a message and receive a reply by email.",
+        metaTitle: "Contact Wardmark | Intro Calls & Enquiries",
+        metaDescription: "Contact Wardmark to discuss identity security for regulated organisations in Sweden and Switzerland.",
         canonicalPath: "/contact/"
       },
       header: "main",

@@ -1,12 +1,12 @@
 const site = window.SiteTemplate;
 const settings = window.SiteSettings || {};
-const ctas = settings.ctas || {};
 const tracking = settings.tracking || {};
-const leadCapture = settings.leadCapture || {};
 const media = settings.media || {};
 const integrations = settings.integrations || {};
 const pageName = document.body.dataset.page || "home";
 const page = site.pages[pageName];
+const swedish = document.documentElement?.lang === "sv";
+const swedishCopy = window.SiteSwedishCopy || {};
 
 let lastFocusedElement = null;
 
@@ -32,7 +32,8 @@ function getSectionPath(sectionName) {
     throw new Error(`Unknown section: ${sectionName}`);
   }
 
-  return path;
+  const shared = ["contact-message", "final-cta"].includes(sectionName);
+  return swedish && !shared ? path.replace("/_components/sections/", "/_components/sv/") : path;
 }
 
 async function loadSectionHtml(sectionName) {
@@ -137,6 +138,9 @@ function renderSettingHrefs() {
     const value = getSettingByPath(slot.dataset.settingHref);
     const href = getSettingHref(value, slot.dataset.settingHrefType);
 
+    if (slot.hasAttribute("data-hide-if-empty")) {
+      slot.hidden = !href;
+    }
     if (!href) {
       slot.removeAttribute("href");
       return;
@@ -171,6 +175,38 @@ function renderDynamicSettings() {
   renderSettings();
   renderSettingHrefs();
   renderSocialLinks();
+  renderLanguage();
+}
+
+function renderLanguage() {
+  if (swedish) {
+    document.querySelectorAll("[data-copy]").forEach((element) => {
+      element.textContent = swedishCopy[element.dataset.copy];
+    });
+    document.querySelectorAll("[data-copy-label]").forEach((element) => {
+      element.setAttribute("aria-label", swedishCopy[element.dataset.copyLabel]);
+    });
+
+    const swedishPaths = new Map(Object.entries(site.swedishPaths).map(([key, path]) => [
+      site.pages[key].seo.canonicalPath, path
+    ]));
+    document.querySelectorAll('a[href^="/"]:not([data-language-switch])').forEach((link) => {
+      const path = swedishPaths.get(link.pathname);
+      if (path && link.origin === window.location.origin) {
+        link.href = path + link.search + link.hash;
+      }
+    });
+  }
+
+  const alternateLanguage = swedish ? "en" : "sv";
+  const alternatePath = swedish ? page.seo.canonicalPath || "/" : site.swedishPaths[pageName] || "/sv/";
+  document.querySelectorAll("[data-language-switch]").forEach((link) => {
+    link.href = alternatePath;
+    link.lang = alternateLanguage;
+    link.hreflang = alternateLanguage;
+    link.textContent = swedish ? "English" : "Svenska";
+    link.hidden = false;
+  });
 }
 
 function escapeCssUrl(value) {
@@ -346,6 +382,10 @@ function upsertMeta(name, content) {
   tag.content = content;
 }
 
+function absolutePageUrl(path) {
+  return new URL(path, getWebsiteUrl() || window.location.origin).href;
+}
+
 function upsertCanonical(path) {
   if (!path) {
     return;
@@ -359,140 +399,53 @@ function upsertCanonical(path) {
     document.head.append(tag);
   }
 
-  const websiteUrl = getWebsiteUrl();
-  tag.href = websiteUrl ? `${websiteUrl}${path}` : path;
+  tag.href = absolutePageUrl(path);
 }
 
 function renderSeo() {
   const seo = page.seo || {};
+  const swedishPath = site.swedishPaths[pageName];
 
-  document.title = seo.metaTitle || page.title;
-  upsertMeta("description", seo.metaDescription);
-  upsertMeta("robots", seo.robots);
-  upsertCanonical(seo.canonicalPath);
-}
-
-function getNativeLeadCaptureSettings() {
-  return leadCapture.native || {};
-}
-
-function renderNativeLeadForm() {
-  const native = getNativeLeadCaptureSettings();
-  const endpoint = getSettingValue(native.endpoint) || "/api/lead";
-  const confirmation = native.sendLeadConfirmation === false ? "false" : "true";
-  const businessName = escapeHtml(settings.business?.name || "Wardmark");
-
-  return `
-    <form class="lead-capture-form" action="${escapeHtml(endpoint)}" method="post" aria-label="Join the waiting list" data-native-lead-form>
-      <input type="hidden" name="sendLeadConfirmation" value="${confirmation}">
-      <input type="hidden" name="businessName" value="${escapeHtml(settings.business?.name || "")}">
-
-      <label class="form-field lead-form-honeypot" aria-hidden="true">
-        Company
-        <input type="text" name="company" tabindex="-1" autocomplete="off">
-      </label>
-
-      <label class="form-field">
-        Full name
-        <input type="text" name="name" autocomplete="name" maxlength="120" required>
-      </label>
-
-      <label class="form-field">
-        Work email
-        <input type="email" name="email" autocomplete="email" maxlength="180" required>
-      </label>
-
-      <label class="form-field">
-        Mobile number (optional)
-        <input type="tel" name="phone" autocomplete="tel" maxlength="32">
-        <span class="form-help">Include the country code, for example +46.</span>
-      </label>
-
-      <label class="form-field">
-        Organisation
-        <input type="text" name="organisation" autocomplete="organization" maxlength="180" required>
-      </label>
-
-      <label class="form-field">
-        Tell us a little about your business
-        <textarea name="message" rows="5" maxlength="3000" required></textarea>
-      </label>
-
-      <fieldset class="marketing-preferences">
-        <legend>Keep in touch (optional)</legend>
-        <label class="form-consent">
-          <input type="checkbox" name="emailMarketingConsent" value="true">
-          <span>I agree to receive marketing emails from ${businessName} about identity security services, availability and offers. I can unsubscribe at any time using the link in each email.</span>
-        </label>
-      </fieldset>
-
-      <p class="form-legal"><a href="/legal/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a> &middot; <a href="/legal/terms-and-conditions/" target="_blank" rel="noopener">Terms &amp; Conditions</a></p>
-      <button class="button" type="submit" data-native-lead-submit>${escapeHtml(native.submitLabel || "Send Inquiry")}</button>
-      <p class="lead-form-status" data-native-lead-status role="status" aria-live="polite" hidden></p>
-    </form>
-  `;
-}
-
-function getLeadCaptureHtml() {
-  const embedHtml = leadCapture.embed?.html || "";
-
-  if (getSettingValue(embedHtml)) {
-    return embedHtml;
+  if (!swedish) {
+    document.title = seo.metaTitle || page.title;
+    upsertMeta("description", seo.metaDescription);
   }
+  upsertMeta("robots", seo.robots);
+  upsertCanonical(swedish ? swedishPath : seo.canonicalPath);
 
-  return renderNativeLeadForm();
+  if (seo.canonicalPath && swedishPath && !seo.robots?.includes("noindex")) {
+    for (const [language, path] of Object.entries({ en: seo.canonicalPath, sv: swedishPath })) {
+      const alternate = document.createElement("link");
+      alternate.rel = "alternate";
+      alternate.hreflang = language;
+      alternate.href = absolutePageUrl(path);
+      document.head.append(alternate);
+    }
+  }
 }
 
-function renderLeadCaptureSlots() {
-  document.querySelectorAll("[data-lead-capture-slot]").forEach((slot) => {
-    slot.innerHTML = getLeadCaptureHtml();
-    activateInsertedScripts(slot);
-  });
-}
-
-function renderLeadCaptureModal() {
+function renderScheduleModal() {
   const modalRoot = document.createElement("div");
   modalRoot.id = "site-modals";
   document.body.append(modalRoot);
 
   modalRoot.innerHTML = `
-    <div class="lead-modal" id="lead-modal" hidden>
-      <div class="lead-modal-backdrop" data-lead-capture-close></div>
-      <div class="lead-modal-panel" role="dialog" aria-modal="true" aria-label="Join the waiting list">
-        <button class="lead-modal-close" type="button" data-lead-capture-close aria-label="Close lead form">x</button>
-        <div class="lead-capture-placeholder"></div>
-      </div>
-    </div>
-
     <div class="schedule-modal" id="schedule-modal" hidden>
       <div class="lead-modal-backdrop" data-schedule-modal-close></div>
       <div class="lead-modal-panel schedule-modal-panel" role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title">
-        <button class="lead-modal-close" type="button" data-schedule-modal-close aria-label="Close schedule">x</button>
-        <p class="section-eyebrow">Schedule</p>
-        <h2 id="schedule-modal-title">Choose a time that <span class="text-accent">fits your week.</span></h2>
+        <button class="lead-modal-close" type="button" data-schedule-modal-close aria-label="Close schedule" data-copy-label="closeSchedule">x</button>
+        <p class="section-eyebrow" data-copy="schedule">Schedule</p>
+        <h2 id="schedule-modal-title" data-copy="chooseTime">Choose a time that <span class="text-accent">fits your week.</span></h2>
         <div class="calendar-placeholder" data-schedule-integration="scheduler"></div>
-        <p class="schedule-subtext">Use this area for a booking calendar, consultation scheduler, or intake flow.</p>
+        <p class="schedule-subtext" data-copy="scheduleHelp">Use this area for a booking calendar, consultation scheduler, or intake flow.</p>
       </div>
     </div>
   `;
 
-  const leadCaptureSlot = modalRoot.querySelector(".lead-capture-placeholder");
-  leadCaptureSlot.innerHTML = getLeadCaptureHtml();
-  activateInsertedScripts(leadCaptureSlot);
 }
 
-function getNativeLeadSuccessMessage() {
-  const native = getNativeLeadCaptureSettings();
-  return native.successMessage || "Thank you. You’re on the waiting list.";
-}
-
-function getNativeLeadErrorMessage() {
-  const native = getNativeLeadCaptureSettings();
-  return native.errorMessage || "Sorry, something went wrong. Please try again or contact us directly.";
-}
-
-function setNativeFormStatus(form, message, type, selector) {
-  const status = form.querySelector(selector);
+function setContactFormStatus(form, message, type) {
+  const status = form.querySelector("[data-native-contact-status]");
 
   if (!status) {
     return;
@@ -503,72 +456,52 @@ function setNativeFormStatus(form, message, type, selector) {
   status.dataset.status = type;
 }
 
-function validateLeadPhone(form) {
-  const phone = form.elements.namedItem("phone");
-  const number = phone.value.trim().replace(/[ ().-]/g, "");
-  let error = "";
-
-  if (number && !/^\+[1-9]\d{6,14}$/.test(number)) {
-    error = "Enter a valid mobile number with its country code, starting with +.";
-  }
-
-  phone.setCustomValidity(error);
-}
-
-async function submitNativeLeadForm(form) {
-  return submitNativeForm(form, {
-    submitSelector: "[data-native-lead-submit]",
-    statusSelector: "[data-native-lead-status]",
-    successMessage: getNativeLeadSuccessMessage(),
-    errorMessage: getNativeLeadErrorMessage(),
-    validate: validateLeadPhone
-  });
-}
-
 async function submitNativeContactForm(form) {
-  return submitNativeForm(form, {
-    submitSelector: "[data-native-contact-submit]",
-    statusSelector: "[data-native-contact-status]",
-    successMessage: "Thank you. Your message has been sent.",
-    errorMessage: "Sorry, your message could not be sent. Please try again."
-  });
-}
-
-async function submitNativeForm(form, options) {
-  const submitButton = form.querySelector(options.submitSelector);
+  const submitButton = form.querySelector("[data-native-contact-submit]");
   const originalLabel = submitButton?.textContent;
 
-  options.validate?.(form);
   if (submitButton?.disabled || !form.reportValidity()) {
     return;
   }
 
+  const fields = new FormData(form);
+  const callRequest = fields.get("intent") === "intro-call";
+  const language = swedish ? "sv" : "en";
+  const errorMessage = callRequest
+    ? (swedish ? swedishCopy.callError : "Your call request could not be sent. Please try again.")
+    : (swedish ? swedishCopy.formError : "Sorry, your message could not be sent. Please try again.");
+
   if (submitButton) {
     submitButton.disabled = true;
-    submitButton.textContent = "Sending...";
+    submitButton.textContent = swedish ? swedishCopy.formSending : "Sending...";
   }
 
-  setNativeFormStatus(form, "", "pending", options.statusSelector);
+  setContactFormStatus(form, "", "pending");
 
   try {
     const response = await fetch(form.action, {
       method: "POST",
-      body: new FormData(form),
+      body: fields,
       headers: {
-        Accept: "application/json"
+        Accept: "application/json",
+        "Accept-Language": language
       }
     });
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || data.ok !== true) {
-      throw new Error(data.message || options.errorMessage);
+      const useServerMessage = response.headers.get("Content-Language") === language || (!swedish && !callRequest);
+      setContactFormStatus(form, (useServerMessage && data.message) || errorMessage, "error");
+      return;
     }
 
     form.reset();
-    options.validate?.(form);
-    setNativeFormStatus(form, options.successMessage, "success", options.statusSelector);
-  } catch (error) {
-    setNativeFormStatus(form, error.message || options.errorMessage, "error", options.statusSelector);
+    const confirmation = callRequest
+      ? (swedish ? swedishCopy.callSuccess : "Thanks. Andreas will email you to arrange a time.")
+      : (swedish ? swedishCopy.formSuccess : "Thanks for getting in touch. Andreas will follow up by email.");
+    setContactFormStatus(form, confirmation, "success");
+  } catch {
+    setContactFormStatus(form, errorMessage, "error");
   } finally {
     if (submitButton) {
       submitButton.disabled = false;
@@ -577,28 +510,12 @@ async function submitNativeForm(form, options) {
   }
 }
 
-function bindNativeLeadForms() {
-  const validatePhone = (event) => {
-    const form = event.target.closest("[data-native-lead-form]");
-    if (form && event.target.name === "phone") {
-      validateLeadPhone(form);
-    }
-  };
-  document.addEventListener("input", validatePhone);
-  document.addEventListener("change", validatePhone);
-
+function bindContactForm() {
   document.addEventListener("submit", (event) => {
-    const form = event.target.closest("[data-native-lead-form], [data-native-contact-form]");
-
-    if (!form) {
-      return;
-    }
-
-    event.preventDefault();
-    if (form.hasAttribute("data-native-contact-form")) {
+    const form = event.target.closest("[data-native-contact-form]");
+    if (form) {
+      event.preventDefault();
       submitNativeContactForm(form);
-    } else {
-      submitNativeLeadForm(form);
     }
   });
 }
@@ -641,6 +558,10 @@ function getIntegrationHtml(integrationName) {
 
   if (getSettingValue(html)) {
     return html;
+  }
+
+  if (swedish && (integrationName === "scheduler" || integrationName === "schedulerBooking")) {
+    return renderEmbedPlaceholder(swedishCopy.calendarUnavailable);
   }
 
   if (integrationName === "map") {
@@ -706,69 +627,70 @@ function renderScheduleModalIntegration() {
   slot.dataset.integrationRendered = "true";
 }
 
-function renderCtas() {
-  const ctaSlots = document.querySelectorAll("[data-cta]");
+function renderEnquiryForm(formHtml) {
+  const inlineForm = document.querySelector("[data-enquiry-form-slot]");
+  if (inlineForm) {
+    inlineForm.innerHTML = formHtml
+      || '<p data-copy="formUnavailable">The form could not load. Reload the page to try again.</p>';
+  }
+}
 
-  ctaSlots.forEach((slot) => {
-    const ctaName = slot.dataset.cta;
-    const cta = ctas[ctaName];
+function renderIntroCallDialog(contentHtml) {
+  if (!contentHtml) return;
 
-    if (!cta) {
-      throw new Error(`Unknown CTA: ${ctaName}`);
-    }
+  const dialog = document.createElement("dialog");
+  if (typeof dialog.showModal !== "function") return;
 
-    const button = slot.matches("button, a") ? slot : document.createElement("button");
-    button.classList.add("button");
+  dialog.id = "intro-call";
+  dialog.className = "intro-call-dialog";
+  dialog.setAttribute("aria-labelledby", "intro-call-title");
+  dialog.innerHTML = `
+    <div class="intro-call-panel">
+      <header class="intro-call-header">
+        <h2 id="intro-call-title" data-copy="bookIntro">Book an intro call</h2>
+        <button class="intro-call-close" type="button" data-copy-label="closeIntro" aria-label="Close booking" autofocus>&times;</button>
+      </header>
+      <div class="intro-call-body">${contentHtml}</div>
+    </div>
+  `;
+  document.getElementById("site-modals").append(dialog);
+  bindIntroCallDialog(dialog);
+}
 
-    if (button.tagName === "BUTTON") {
-      button.type = "button";
-    }
-
-    button.textContent = cta.label;
-
-    if (ctaName === "primary") {
-      button.dataset.leadCapture = "";
-    }
-
-    if (button !== slot) {
-      slot.replaceWith(button);
-    }
+function loadForm(path) {
+  return loadHtml(path).catch((error) => {
+    console.error(error);
+    return "";
   });
 }
 
-function openLeadCapture() {
-  const inlineSlot = document.querySelector("[data-lead-capture-slot]");
+function bindIntroCallDialog(dialog) {
+  document.querySelectorAll("[data-intro-call]").forEach((link) => {
+    link.setAttribute("aria-haspopup", "dialog");
+    link.setAttribute("aria-controls", dialog.id);
+  });
 
-  if (inlineSlot) {
-    inlineSlot.scrollIntoView({ block: "center" });
-    inlineSlot.querySelector('input:not([type="hidden"]):not([tabindex="-1"]), textarea, button')?.focus({ preventScroll: true });
-    return;
-  }
+  let opener;
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-intro-call]");
+    if (!trigger || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
-  const modal = document.getElementById("lead-modal");
+    event.preventDefault();
+    if (dialog.open) return;
 
-  if (!modal) {
-    return;
-  }
+    opener = trigger;
+    dialog.showModal();
+    document.body.classList.add("intro-call-open");
+  });
 
-  lastFocusedElement = document.activeElement;
-  modal.hidden = false;
-  document.body.classList.add("modal-open");
-
-  const closeButton = modal.querySelector("[data-lead-capture-close]");
-  closeButton?.focus();
-}
-
-function closeLeadCapture() {
-  const modal = document.getElementById("lead-modal");
-
-  if (!modal || modal.hidden) {
-    return;
-  }
-
-  modal.hidden = true;
-  document.body.classList.remove("modal-open");
-  lastFocusedElement?.focus();
+  dialog.querySelector(".intro-call-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    document.body.classList.remove("intro-call-open");
+    opener?.focus({ preventScroll: true });
+  });
 }
 
 function openScheduleModal() {
@@ -797,26 +719,6 @@ function closeScheduleModal() {
   modal.hidden = true;
   document.body.classList.remove("modal-open");
   lastFocusedElement?.focus();
-}
-
-function bindLeadCapture() {
-  document.addEventListener("click", (event) => {
-    if (event.target.closest("[data-lead-capture]")) {
-      event.preventDefault();
-      openLeadCapture();
-      return;
-    }
-
-    if (event.target.closest("[data-lead-capture-close]")) {
-      closeLeadCapture();
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeLeadCapture();
-    }
-  });
 }
 
 function bindScheduleModal() {
@@ -896,13 +798,17 @@ function bindMobileNav() {
   const setOpen = (isOpen) => {
     nav.classList.toggle("nav-open", isOpen);
     toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+    const label = swedish
+      ? (isOpen ? swedishCopy.closeNavigation : swedishCopy.openNavigation)
+      : (isOpen ? "Close navigation" : "Open navigation");
+    toggle.setAttribute("aria-label", label);
 
     if (!isOpen) {
       closeDropdown();
     }
   };
 
+  setOpen(false);
   toggle.addEventListener("click", () => {
     setOpen(!nav.classList.contains("nav-open"));
   });
@@ -965,34 +871,45 @@ async function renderPage() {
 
   const headerPromise = loadHtml(site.components.headers[page.header]);
   const footerPromise = loadHtml(site.components.footers[page.footer]);
+  const enquiryPromise = pageName === "contact" ? loadForm("/_components/forms/enquiry.html") : Promise.resolve("");
+  const introCallPromise = getSettingValue(settings.booking?.url)
+    ? Promise.resolve(`
+        <p class="intro-call-description" data-copy="chooseBookingDescription">Choose an available time to meet with Andreas.</p>
+        <a class="button" data-setting-href="booking.url" data-copy="chooseBookingTime">Choose a time</a>
+      `)
+    : loadForm("/_components/forms/intro-call.html");
   const sectionNames = Array.isArray(page.sections) ? page.sections : [];
   const [firstSectionName, ...remainingSections] = sectionNames;
   const firstSectionPromise = firstSectionName ? loadSectionHtml(firstSectionName) : Promise.resolve("");
+  const testimonialsPromise = pageName === "home"
+    ? loadHtml("/_components/sections/home/testimonials.html")
+    : Promise.resolve("");
 
   document.getElementById("site-header").innerHTML = await headerPromise;
-  bindMobileNav();
   renderDynamicSettings();
-  renderLeadCaptureModal();
-  bindLeadCapture();
-  bindNativeLeadForms();
+  bindMobileNav();
+  renderScheduleModal();
   bindScheduleModal();
-  renderCtas();
+  bindContactForm();
 
   if (firstSectionName) {
     const main = document.getElementById("site-main");
     main.innerHTML = await firstSectionPromise;
     renderHeroImages();
     renderDynamicSettings();
-    renderCtas();
   } else {
     renderHeroImages();
   }
 
-  await renderSections(remainingSections, { clear: false });
+  await renderSections([...remainingSections, "final-cta"], { clear: false });
+  const testimonialSlot = document.querySelector("[data-include-testimonials]");
+  if (testimonialSlot) {
+    testimonialSlot.innerHTML = await testimonialsPromise;
+  }
   document.getElementById("site-footer").innerHTML = await footerPromise;
-  renderLeadCaptureSlots();
+  renderEnquiryForm(await enquiryPromise);
+  renderIntroCallDialog(await introCallPromise);
   renderDynamicSettings();
-  renderCtas();
   renderIntegrations();
   await renderWidgets();
   renderTracking();
@@ -1000,5 +917,6 @@ async function renderPage() {
 }
 
 renderPage().catch((error) => {
-  document.body.innerHTML = `<main class="error"><h1>Template error</h1><p>${error.message}</p></main>`;
+  const message = swedish ? "Sidan kunde inte laddas" : "Template error";
+  document.body.innerHTML = `<main class="error"><h1>${message}</h1><p>${escapeHtml(error.message)}</p></main>`;
 });

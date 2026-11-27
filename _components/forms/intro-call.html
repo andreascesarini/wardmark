@@ -1,0 +1,19 @@
+<p class="intro-call-description" data-copy="callRequestDescription">Leave your name and work email. Andreas will email you to arrange a time.</p>
+<form class="contact-form" action="/api/contact" method="post" aria-label="Request an intro call" data-copy-label="requestCall" data-native-contact-form>
+  <input type="hidden" name="intent" value="intro-call">
+  <label class="form-field lead-form-honeypot" aria-hidden="true">
+    <span data-copy="company">Company</span>
+    <input type="text" name="company" tabindex="-1" autocomplete="off">
+  </label>
+  <label class="form-field">
+    <span data-copy="fullName">Full name</span>
+    <input type="text" name="name" autocomplete="name" maxlength="120" required>
+  </label>
+  <label class="form-field">
+    <span data-copy="workEmail">Work email</span>
+    <input type="email" name="email" autocomplete="email" maxlength="180" required>
+  </label>
+  <p class="form-legal"><span data-copy="callPrivacyNotice">We’ll use your details to arrange the call. Read our</span> <a href="/legal/privacy-policy/" target="_blank" rel="noopener" data-copy="privacyLink">Privacy Policy</a>.</p>
+  <button class="button" type="submit" data-native-contact-submit data-copy="requestCall">Request an intro call</button>
+  <p class="lead-form-status" data-native-contact-status role="status" aria-live="polite" hidden></p>
+</form>

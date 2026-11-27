@@ -1,6 +1,6 @@
 <header class="site-header">
   <div class="inner nav">
-    <a class="brand" href="/" aria-label="Wardmark home">
+    <a class="brand" href="/" aria-label="Wardmark home" data-copy-label="brandHome">
       <img class="brand-mark" src="/_assets/icons/wardmark-mark.svg" width="60" height="51" alt="">
       <span data-setting="business.name">Wardmark</span>
     </a>
@@ -9,32 +9,33 @@
       <span></span>
       <span></span>
     </button>
-    <nav class="nav-links" id="primary-navigation" aria-label="Main navigation">
+    <nav class="nav-links" id="primary-navigation" aria-label="Main navigation" data-copy-label="mainNavigation">
       <details class="nav-dropdown">
-        <summary>Services</summary>
+        <summary data-copy="services">Services</summary>
         <div class="nav-dropdown-menu">
           <a href="/services/">
-            <span>All services</span>
+            <span data-copy="allServices">All services</span>
           </a>
           <a href="/services/active-directory-entra-id-security/">
-            <span>Active Directory &amp; Entra ID Security</span>
+            <span data-copy="directorySecurity">Active Directory &amp; Entra ID Security</span>
           </a>
           <a href="/services/identity-architecture-migration/">
-            <span>Identity Architecture &amp; Migration</span>
+            <span data-copy="identityArchitecture">Identity Architecture &amp; Migration</span>
           </a>
           <a href="/services/access-governance/">
-            <span>Access Governance</span>
+            <span data-copy="accessGovernance">Access Governance</span>
           </a>
           <a href="/services/ai-agent-identity-readiness/">
-            <span>AI Agent Identity Readiness</span>
+            <span data-copy="agentIdentity">AI Agent Identity Readiness</span>
           </a>
         </div>
       </details>
-      <a href="/about/">About</a>
-      <a href="/contact/">Contact</a>
+      <a href="/about/" data-copy="about">About</a>
+      <a href="/contact/" data-copy="contact">Contact</a>
+      <a class="language-switch" data-language-switch hidden></a>
     </nav>
     <div class="nav-action">
-      <button class="button" type="button" data-cta="primary" data-lead-capture>Join the waiting list</button>
+      <a class="button" href="/contact/#send-message" data-intro-call data-copy="bookIntro">Book an intro call</a>
     </div>
   </div>
 </header>

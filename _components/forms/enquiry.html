@@ -1,0 +1,25 @@
+<form class="contact-form" action="/api/contact" method="post" aria-label="Send an enquiry" data-copy-label="sendEnquiry" data-native-contact-form>
+  <label class="form-field lead-form-honeypot" aria-hidden="true">
+    <span data-copy="company">Company</span>
+    <input type="text" name="company" tabindex="-1" autocomplete="off">
+  </label>
+  <label class="form-field">
+    <span data-copy="fullName">Full name</span>
+    <input type="text" name="name" autocomplete="name" maxlength="120" required>
+  </label>
+  <label class="form-field">
+    <span data-copy="workEmail">Work email</span>
+    <input type="email" name="email" autocomplete="email" maxlength="180" required>
+  </label>
+  <label class="form-field">
+    <span data-copy="organisation">Organisation</span>
+    <input type="text" name="organisation" autocomplete="organization" maxlength="180" required>
+  </label>
+  <label class="form-field">
+    <span data-copy="businessMessage">Tell us a little about your business</span>
+    <textarea name="message" rows="6" maxlength="3000" required></textarea>
+  </label>
+  <p class="form-legal"><span data-copy="privacyNotice">We’ll use your details to respond to your enquiry. Read our</span> <a href="/legal/privacy-policy/" target="_blank" rel="noopener" data-copy="privacyLink">Privacy Policy</a>.</p>
+  <button class="button" type="submit" data-native-contact-submit data-copy="sendEnquiry">Send an enquiry</button>
+  <p class="lead-form-status" data-native-contact-status role="status" aria-live="polite" hidden></p>
+</form>

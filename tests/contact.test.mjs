@@ -10,20 +10,20 @@ const [source, config, settings, app] = await Promise.all([
 ]);
 const { onRequest } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 const fields = {
-  name: "Alex Svensson", email: "alex@example.test", organisation: "",
-  subject: "En fråga om behörigheter", message: "Can we discuss access reviews?", company: ""
+  name: "Alex Svensson", email: "alex@example.test", organisation: "Example AB",
+  message: "Can we discuss access reviews?", company: ""
 };
 const env = {
   RESEND_API_KEY: "test-key", RESEND_FROM_EMAIL: "Wardmark <contact@example.test>",
-  LEAD_TO_EMAIL: "waiting-list@example.test", CONTACT_TO_EMAIL: "enquiries@example.test"
+  CONTACT_TO_EMAIL: "test-recipient@wardmark.se"
 };
-function request(overrides = {}) {
+function request(overrides = {}, headers = {}) {
   const body = new FormData();
   for (const [key, value] of Object.entries({ ...fields, ...overrides })) body.set(key, value);
-  return new Request("https://wardmark.test/api/contact", { method: "POST", body });
+  return new Request("https://wardmark.test/api/contact", { method: "POST", body, headers });
 }
 
-test("enquiry sends one email to the business with Reply-To, without a waiting-list signup", async (t) => {
+test("the four-field enquiry sends one email to the configured inbox with Reply-To", async (t) => {
   const deliveries = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "https://api.resend.com/emails");
@@ -32,38 +32,77 @@ test("enquiry sends one email to the business with Reply-To, without a waiting-l
   });
   const response = await onRequest({ request: request(), env });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, message: "Thank you. Your message has been sent." });
+  assert.deepEqual(await response.json(), { ok: true, message: "Thanks for getting in touch. Andreas will follow up by email." });
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.equal(deliveries.length, 1);
   assert.deepEqual(deliveries[0].to, [env.CONTACT_TO_EMAIL]);
   assert.equal(deliveries[0].reply_to, fields.email);
-  assert.ok(deliveries[0].subject.includes(fields.subject));
+  assert.equal(deliveries[0].subject, "Wardmark website enquiry");
   assert.ok(deliveries[0].text.includes(fields.message));
-  assert.doesNotMatch(deliveries[0].text, /waiting list|marketing|Organisation:/i);
+  assert.ok(deliveries[0].text.includes(fields.organisation));
 });
 
-test("enquiry falls back to the existing recipient and escapes user content", async (t) => {
+test("an intro call request needs only name and email and has its own notification and confirmation", async (t) => {
+  const deliveries = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    deliveries.push(JSON.parse(options.body));
+    return Response.json({ id: "test-delivery" });
+  });
+  const caller = { intent: "intro-call", organisation: "", message: "" };
+  for (const [language, confirmation] of [
+    ["en", "Thanks. Andreas will email you to arrange a time."],
+    ["sv", "Tack! Andreas återkommer via e-post för att boka en tid."]
+  ]) {
+    const response = await onRequest({ request: request(caller, { "Accept-Language": language }), env });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Language"), language);
+    assert.deepEqual(await response.json(), { ok: true, message: confirmation });
+  }
+  assert.equal(deliveries.length, 2);
+  for (const delivery of deliveries) {
+    assert.equal(delivery.subject, "Wardmark intro call request");
+    assert.deepEqual(delivery.to, [env.CONTACT_TO_EMAIL]);
+    assert.equal(delivery.reply_to, fields.email);
+    assert.doesNotMatch(delivery.text, /Organisation|Tell us a little/);
+  }
+});
+
+test("enquiry escapes user content in the HTML notification", async (t) => {
   const deliveries = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     deliveries.push(JSON.parse(options.body));
     return Response.json({ id: "test-delivery" });
   });
   const response = await onRequest({
-    request: request({ organisation: "A & B", subject: "Access\nreview", message: "<script>alert(1)</script>\nSecond line" }),
-    env: { ...env, CONTACT_TO_EMAIL: "" }
+    request: request({ organisation: "A & B", message: "<script>alert(1)</script>\nSecond line" }),
+    env
   });
   assert.equal(response.status, 200);
-  assert.deepEqual(deliveries[0].to, [env.LEAD_TO_EMAIL]);
-  assert.equal(deliveries[0].subject, "Website enquiry: Access review");
   assert.match(deliveries[0].html, /A &amp; B/);
   assert.match(deliveries[0].html, /&lt;script&gt;/);
   assert.match(deliveries[0].html, /<br>Second line/);
   assert.doesNotMatch(deliveries[0].html, /<script>/);
 });
 
+test("the Swedish form receives Swedish confirmation and validation messages", async (t) => {
+  const fetchEmail = t.mock.method(globalThis, "fetch", async () => Response.json({ id: "test-delivery" }));
+  const headers = { "Accept-Language": "sv" };
+
+  const response = await onRequest({ request: request({}, headers), env });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Language"), "sv");
+  assert.equal((await response.json()).message, "Tack för att ni hörde av er. Andreas återkommer via e-post.");
+
+  const invalid = await onRequest({ request: request({ organisation: "" }, headers), env });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.headers.get("Content-Language"), "sv");
+  assert.equal((await invalid.json()).message, "Ange vilken organisation ni tillhör.");
+  assert.equal(fetchEmail.mock.callCount(), 1);
+});
+
 test("invalid and malformed enquiries never send email", async (t) => {
   t.mock.method(globalThis, "fetch", async () => assert.fail("Invalid enquiry must not send"));
-  for (const override of [{ name: " " }, { email: "invalid" }, { subject: " " }, { message: " " }]) {
+  for (const override of [{ name: " " }, { email: "invalid" }, { organisation: " " }, { message: " " }]) {
     const response = await onRequest({ request: request(override), env });
     assert.equal(response.status, 400);
     assert.equal((await response.json()).ok, false);
@@ -87,9 +126,11 @@ test("honeypot and unsupported methods never send email", async (t) => {
 test("missing configuration and provider failures never claim the message was sent", async (t) => {
   t.mock.method(console, "error", () => {});
   const mocked = t.mock.method(globalThis, "fetch", async () => new Response("Unavailable", { status: 503 }));
-  const unconfigured = await onRequest({ request: request(), env: {} });
-  assert.equal(unconfigured.status, 500);
-  assert.equal((await unconfigured.json()).ok, false);
+  for (const unconfiguredEnv of [{}, { ...env, CONTACT_TO_EMAIL: "", LEAD_TO_EMAIL: env.CONTACT_TO_EMAIL }, { ...env, CONTACT_TO_EMAIL: "other@example.test" }]) {
+    const unconfigured = await onRequest({ request: request(), env: unconfiguredEnv });
+    assert.equal(unconfigured.status, 500);
+    assert.equal((await unconfigured.json()).ok, false);
+  }
   assert.equal(mocked.mock.callCount(), 0);
   const rejected = await onRequest({ request: request(), env });
   assert.equal(rejected.status, 502);
@@ -108,7 +149,7 @@ function frontend() {
   vm.runInContext(config, context);
   vm.runInContext(settings, context);
   vm.runInContext(app.slice(0, app.lastIndexOf("renderPage().catch")), context);
-  const button = { disabled: false, textContent: "Send message" };
+  const button = { disabled: false, textContent: "Send an enquiry" };
   const status = { hidden: true, dataset: {}, textContent: "" };
   const form = {
     action: "https://wardmark.test/api/contact", fields: { ...fields }, resets: 0,
@@ -127,7 +168,8 @@ test("email submission has its own confirmation and prevents duplicate sends whi
   context.fetch = async (url, options) => {
     sends++;
     assert.equal(url, form.action);
-    assert.equal(options.body.get("subject"), fields.subject);
+    assert.equal(options.body.get("organisation"), fields.organisation);
+    assert.equal(options.body.get("subject"), null);
     assert.equal(options.body.get("smsMarketingConsent"), null);
     return new Promise((resolve) => { finish = resolve; });
   };
@@ -138,10 +180,10 @@ test("email submission has its own confirmation and prevents duplicate sends whi
   finish(Response.json({ ok: true }));
   await pending;
   assert.equal(form.resets, 1);
-  assert.equal(status.textContent, "Thank you. Your message has been sent.");
+  assert.equal(status.textContent, "Thanks for getting in touch. Andreas will follow up by email.");
   assert.equal(status.dataset.status, "success");
   assert.equal(button.disabled, false);
-  assert.equal(button.textContent, "Send message");
+  assert.equal(button.textContent, "Send an enquiry");
 });
 
 test("failed email submissions retain the message and restore the send button", async () => {

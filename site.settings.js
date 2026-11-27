@@ -3,8 +3,10 @@ window.SiteSettings = {
     name: "Wardmark",
     shortName: "Wardmark",
     phone: "(555) 123-4567",
-    email: "hello@example.com",
-    address: "123 Main Street, Suite 100, Your City, ST 00000",
+    email: "",
+    address: "Hudiksvall",
+    registration: "Wardmark AB · Org. nr 559598-3916 · VAT SE559598391601 · Hudiksvall",
+    availability: "Limited availability – new engagements from Q4 2027",
     websiteUrl: ""
   },
 
@@ -18,33 +20,16 @@ window.SiteSettings = {
     youtube: "",
     instagram: "",
     x: "",
-    linkedin: ""
+    linkedin: "https://se.linkedin.com/in/eriksson7"
   },
 
-  ctas: {
-    primary: {
-      label: "Join the waiting list"
-    }
+  booking: {
+    url: ""
   },
 
   tracking: {
     googleAnalyticsId: "",
     metaPixelId: ""
-  },
-
-  leadCapture: {
-    embed: {
-      placeholder: "Custom lead form embed goes here.",
-      html: ""
-    },
-
-    native: {
-      endpoint: "/api/lead",
-      submitLabel: "Join the waiting list",
-      successMessage: "Thank you. You’re on the waiting list.",
-      errorMessage: "Sorry, something went wrong. Please try again or contact us directly.",
-      sendLeadConfirmation: true
-    }
   },
 
   media: {

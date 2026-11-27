@@ -36,7 +36,9 @@ site.settings.js
 
 functions/
   api/
-    contact.js       # Cloudflare Pages Function for Resend enquiries
+    contact.js       # Contact request handler for Resend enquiries
+worker.js            # Cloudflare Worker entry point
+wrangler.toml        # Cloudflare Workers deployment configuration
 
 about/
   index.html
@@ -137,7 +139,7 @@ Custom map HTML always overrides the address-generated iframe.
 
 The enquiry form posts to `/api/contact`. It sends one email through Resend and uses the visitor’s work email as Reply-To. The browser displays “Thanks for getting in touch. Andreas will follow up by email.” after a successful response. Failed sends keep the visitor’s details in the form.
 
-Configure these Cloudflare Pages Function variables and secrets.
+Configure these runtime variables and secrets under **Settings → Variables and Secrets** on the Cloudflare Worker.
 
 ```text
 RESEND_API_KEY          Secret. Resend API key.
@@ -172,7 +174,7 @@ Use seo.metaDescription for the page description.
 Use seo.canonicalPath to match the public URL, such as /about/.
 Use seo.focusKeyword as an internal planning note; it is not rendered into the page.
 If you change a URL, rename the folder that contains that page's index.html and update links/canonicalPath.
-The root _headers file adds X-Robots-Tag: noindex to Cloudflare *.pages.dev URLs only.
+The root _headers file adds X-Robots-Tag: noindex to Cloudflare Pages and Workers default and preview URLs.
 Custom domains remain indexable unless a page recipe sets seo.robots to noindex.
 ```
 
@@ -213,7 +215,11 @@ Then open:
 http://localhost:8000
 ```
 
-The plain Python server renders the static template but does not execute Cloudflare Pages Functions. The contact endpoint runs when deployed on Cloudflare Pages or in a Cloudflare Pages local development environment.
+The plain Python server renders the static template. To run the contact endpoint locally, use `npx wrangler dev` and open `http://localhost:8787`. Put test delivery credentials in the ignored `.dev.vars` file if you need to test email delivery.
+
+## Cloudflare Workers deployment
+
+Connect the `main` branch to the Cloudflare Worker named `wardmark`. In Workers Builds, use the repository root, leave the build command empty, and set the deploy command to `npx wrangler deploy`. Wrangler serves the static files selected by `.assetsignore` and routes `/api/contact` to the contact handler. The Cloudflare Worker name must match `name` in `wrangler.toml`.
 
 Contact form validation:
 

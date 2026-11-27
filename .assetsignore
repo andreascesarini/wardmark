@@ -1,0 +1,17 @@
+# Only publish the website files from the repository root.
+/*
+!/404.html
+!/_assets/
+!/_components/
+!/_headers
+!/about/
+!/contact/
+!/index.html
+!/legal/
+!/schedule/
+!/services/
+!/site.config.js
+!/site.settings.js
+!/site.sv.js
+!/sv/
+.*

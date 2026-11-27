@@ -1,7 +1,10 @@
-# Keep Cloudflare Pages default and preview URLs out of search results.
+# Keep Cloudflare default and preview URLs out of search results.
 # Custom domains are unaffected by these host-specific rules.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 
 https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:worker.:subdomain.workers.dev/*
   X-Robots-Tag: noindex

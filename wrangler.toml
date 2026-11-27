@@ -1,0 +1,10 @@
+name = "wardmark"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+keep_vars = true
+
+[assets]
+directory = "."
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/api/contact", "/api/contact/"]
